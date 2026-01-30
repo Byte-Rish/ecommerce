@@ -1,0 +1,37 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ecommerce_db
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  flask:
+    build: .
+    command: python run_app.py
+    environment:
+      DATABASE_URL: postgresql://user:password@postgres:5432/ecommerce_db
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres
+      - redis
+
+  celery:
+    build: .
+    command: celery -A workers.celery_app.celery_instance worker --beat -l info
+    environment:
+      DATABASE_URL: postgresql://user:password@postgres:5432/ecommerce_db
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
